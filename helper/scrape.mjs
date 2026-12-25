@@ -130,7 +130,6 @@ export async function recentPosts(context, username, hours) {
           url,
           shortcode: code,
           postedAt: postedAt.toISOString(),
-          ageHours: Math.max(0, Math.round(ageHours * 10) / 10),
         });
         oldStreak = 0;
       } else {
