@@ -208,6 +208,7 @@
     </div>
     <div class="actions">
       <button class="btn primary" id="buildBtn">Build queue</button>
+      <button class="btn" id="findBtn">Find fresh posts</button>
       <button class="btn ghost" id="clearBtn">Clear</button>
     </div>
   </div>
@@ -231,6 +232,7 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const STORAGE_KEY = "ig-draft-assistant-v3";
+  const HELPER_URL = "http://127.0.0.1:8787";
   const LEGACY_KEYS = ["ig-draft-assistant-v2", "ig-draft-assistant-v1"];
 
   let toastTimer = null;
@@ -389,6 +391,26 @@
     }
   }
 
+  function shuffleList(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+  }
+
+  function setQueue(infos, fresh) {
+    const comments = parseLines($("comments").value);
+    let last = "";
+    state.queue = infos.map(info => {
+      const comment = pickComment(comments, settings.avoidRepeat ? last : "");
+      last = comment;
+      return { ...info, comment, fresh, done: false };
+    });
+    resetCooldown();
+    save();
+    render();
+  }
+
   function buildQueue() {
     readSettingsUI();
     const targets = parseLines($("targets").value);
@@ -396,22 +418,60 @@
     if (!targets.length) { toast("Add at least one target"); return; }
     if (!comments.length) { toast("Add at least one comment"); return; }
     const infos = targets.map(targetInfo);
-    if (settings.shuffleTargets) {
-      for (let i = infos.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [infos[i], infos[j]] = [infos[j], infos[i]];
-      }
-    }
-    let last = "";
-    state.queue = infos.map(info => {
-      const comment = pickComment(comments, settings.avoidRepeat ? last : "");
-      last = comment;
-      return { ...info, comment, fresh: false, done: false };
-    });
-    resetCooldown();
-    save();
-    render();
+    if (settings.shuffleTargets) shuffleList(infos);
+    setQueue(infos, false);
     toast("Queue built: " + state.queue.length + " items");
+  }
+
+  async function findFresh() {
+    readSettingsUI();
+    const targets = parseLines($("targets").value);
+    if (!targets.length) { toast("Add at least one target"); return; }
+    if (!parseLines($("comments").value).length) { toast("Add at least one comment"); return; }
+    const users = [...new Set(
+      targets.map(targetInfo)
+        .filter(t => t.type === "profile")
+        .map(t => t.label.slice(1))
+        .filter(u => /^[A-Za-z0-9._]{1,30}$/.test(u))
+    )];
+    if (!users.length) { toast("Add a username to look up recent posts"); return; }
+    const btn = $("findBtn");
+    const label = btn.textContent;
+    btn.disabled = true;
+    const found = [];
+    const notes = [];
+    try {
+      for (const user of users) {
+        btn.textContent = "Checking @" + user + "…";
+        let data;
+        try {
+          const res = await fetch(HELPER_URL + "/recent?hours=14&user=" + encodeURIComponent(user));
+          data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const err = new Error(data.error || "Helper error");
+            err.code = data.code;
+            throw err;
+          }
+        } catch (e) {
+          if (e instanceof TypeError) { toast("Helper not running. Start it on your computer."); return; }
+          if (e.code === "NOT_LOGGED_IN" || e.code === "CHECKPOINT") { toast(e.message); return; }
+          notes.push("@" + user + ": " + e.message);
+          continue;
+        }
+        const posts = Array.isArray(data.posts) ? data.posts : [];
+        if (!posts.length) notes.push("@" + user + ": no posts in the last 14h");
+        for (const p of posts) {
+          found.push({ label: "Post " + p.shortcode, url: p.url, type: "post" });
+        }
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+    if (!found.length) { toast(notes[0] || "No posts in the last 14h"); return; }
+    if (settings.shuffleTargets) shuffleList(found);
+    setQueue(found, true);
+    toast("Found " + found.length + " fresh post" + (found.length === 1 ? "" : "s"));
   }
 
   function reroll(i) {
@@ -509,6 +569,7 @@
   }
 
   $("buildBtn").addEventListener("click", buildQueue);
+  $("findBtn").addEventListener("click", findFresh);
   $("clearBtn").addEventListener("click", clearQueue);
   ["avoidRepeat", "shuffleTargets", "pacingEnabled", "cooldownSec"].forEach(id => {
     $(id).addEventListener("change", readSettingsUI);
