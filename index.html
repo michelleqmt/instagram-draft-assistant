@@ -139,6 +139,13 @@
     font-size: 15px; line-height: 1.5; word-break: break-word; color: var(--text);
     font-weight: 500;
   }
+  .fresh {
+    display: flex; align-items: center; gap: 8px; margin: 8px 0 0;
+    color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .fresh input {
+    width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer;
+  }
 
   .empty {
     text-align: center; color: var(--muted); padding: 40px 20px;
@@ -328,7 +335,14 @@
   }
   function updateButtonStates() {
     const cooling = isCooling();
-    document.querySelectorAll(".card .btn[data-act=open]").forEach(b => { b.disabled = cooling; });
+    document.querySelectorAll(".card").forEach(card => {
+      const item = state.queue[Number(card.dataset.index)];
+      if (!item) return;
+      card.querySelectorAll(".btn[data-act]").forEach(b => {
+        if (b.dataset.act === "open") b.disabled = cooling || !item.fresh;
+        else if (b.dataset.act === "done") b.disabled = !item.fresh && !item.done;
+      });
+    });
   }
 
   // ---- queue state ----
@@ -345,6 +359,7 @@
           url: x.url,
           type: x.type === "post" ? "post" : "profile",
           comment: String(x.comment || ""),
+          fresh: !!x.fresh,
           done: !!x.done,
         })),
     };
@@ -386,7 +401,7 @@
     state.queue = infos.map(info => {
       const comment = pickComment(comments, settings.avoidRepeat ? last : "");
       last = comment;
-      return { ...info, comment, done: false };
+      return { ...info, comment, fresh: false, done: false };
     });
     resetCooldown();
     save();
@@ -440,6 +455,7 @@
     state.queue.forEach((item, i) => {
       const card = document.createElement("div");
       card.className = "card" + (item.done ? " done" : "");
+      card.dataset.index = i;
       const url = escapeHtml(item.url);
       const embed = item.type === "post"
         ? `<div class="embed"><blockquote class="instagram-media" data-instgrm-permalink="${url}" data-instgrm-version="14"></blockquote></div>`
@@ -452,6 +468,7 @@
         <a class="link" href="${url}" target="_blank" rel="noopener">${url}</a>
         ${embed}
         <div class="comment-box">${escapeHtml(item.comment)}</div>
+        <label class="fresh"><input type="checkbox" ${item.fresh ? "checked" : ""}> Posted in the last 14h</label>
         <div class="actions">
           <button class="btn" data-act="copy">Copy</button>
           <button class="btn primary" data-act="open">Open on Instagram</button>
@@ -473,6 +490,12 @@
           else if (act === "done") toggleDone(i);
           else if (act === "remove") removeItem(i);
         });
+      });
+      const freshBox = card.querySelector(".fresh input");
+      freshBox.addEventListener("change", () => {
+        item.fresh = freshBox.checked;
+        save();
+        updateButtonStates();
       });
       q.appendChild(card);
     });
