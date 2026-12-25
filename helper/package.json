@@ -1,0 +1,13 @@
+{
+  "name": "instagram-draft-helper",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "login": "node login.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.1"
+  }
+}
