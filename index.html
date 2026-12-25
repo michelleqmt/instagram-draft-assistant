@@ -151,6 +151,9 @@
     background: var(--accent-soft); color: var(--text);
     font-size: 13px; font-weight: 600;
   }
+  .age-note {
+    margin: 8px 0 0; color: var(--muted); font-size: 12px; font-weight: 600;
+  }
 
   .empty {
     text-align: center; color: var(--muted); padding: 40px 20px;
@@ -368,6 +371,7 @@
           comment: String(x.comment || ""),
           fresh: !!x.fresh,
           done: !!x.done,
+          ageHours: typeof x.ageHours === "number" && Number.isFinite(x.ageHours) && x.ageHours >= 0 ? x.ageHours : undefined,
         })),
     };
   }
@@ -461,7 +465,7 @@
         const posts = Array.isArray(data.posts) ? data.posts : [];
         if (!posts.length) notes.push("@" + user + ": no posts in the last 14h");
         for (const p of posts) {
-          found.push({ label: "Post " + p.shortcode, url: p.url, type: "post" });
+          found.push({ label: "Post " + p.shortcode, url: p.url, type: "post", ageHours: p.ageHours });
         }
       }
     } finally {
@@ -507,6 +511,12 @@
     return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   }
 
+  function ageNote(ageHours) {
+    if (typeof ageHours !== "number" || !Number.isFinite(ageHours) || ageHours < 0) return "";
+    if (ageHours < 1) return "Posted under 1h ago";
+    return "Posted " + Math.floor(ageHours) + "h ago";
+  }
+
   function render() {
     const q = $("queue");
     q.innerHTML = "";
@@ -522,6 +532,7 @@
       card.className = "card" + (item.done ? " done" : "");
       card.dataset.index = i;
       const url = escapeHtml(item.url);
+      const age = ageNote(item.ageHours);
       const embed = item.type === "post"
         ? `<div class="embed"><blockquote class="instagram-media" data-instgrm-permalink="${url}" data-instgrm-version="14"></blockquote></div>`
         : `<p class="story-note">Open the profile and tap the story ring to view the story.</p>`;
@@ -533,6 +544,7 @@
         <a class="link" href="${url}" target="_blank" rel="noopener">${url}</a>
         ${embed}
         <div class="comment-box">${escapeHtml(item.comment)}</div>
+        ${age ? `<p class="age-note">${age}</p>` : ""}
         <label class="fresh"><input type="checkbox" ${item.fresh ? "checked" : ""}> Posted in the last 14h</label>
         <div class="actions">
           <button class="btn" data-act="copy">Copy</button>
