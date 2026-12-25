@@ -6,6 +6,8 @@ It builds a queue of target posts (usernames or post URLs), picks a random comme
 
 Live page: https://michelleqmt.github.io/instagram-draft-assistant/
 
+Quick guide (PDF): [guide.pdf](guide.pdf)
+
 ## Use it
 
 Open `index.html` in any browser, or use the live page. No build step.
