@@ -25,32 +25,67 @@ Instagram does not let a web page read post dates. The optional helper runs on y
 
 The helper only reads public profiles. It does not like, comment, or follow. Automated browsing still goes against Instagram's rules, so check only the profiles you need, keep it slow, and stop if Instagram asks for a security check.
 
-### Setup (Mac or Windows)
+The helper works on Windows and Mac. Follow the steps for your computer.
 
-Needs Node.js 20 or newer.
+### Windows
 
-```bash
-cd helper
+Needs Node.js 20 or newer. Install it from https://nodejs.org (pick the LTS version). Close and reopen the terminal window after the install.
+
+1. Download the repo: open https://github.com/michelleqmt/instagram-draft-assistant, click the green "Code" button, then click "Download ZIP". Unzip the file.
+2. Open the `helper` folder in File Explorer. Click the address bar, type `cmd`, and press Enter. A Command Prompt window opens in that folder.
+3. Run these commands, one at a time:
+
+```bat
 npm install
 npx playwright install chromium
 npm run login
 ```
 
-`npm run login` opens a Chromium window. Log in to Instagram there yourself, wait for your home feed, then press Enter in the terminal. The session is saved in `helper/.profile` and is never uploaded.
+`npm run login` opens a Chromium window. Log in to Instagram there yourself, wait for your home feed, then press Enter in the Command Prompt window. The session is saved in `helper\.profile` and is never uploaded.
 
-### Run
+4. Start the helper:
 
-```bash
-cd helper
+```bat
 npm start
 ```
 
 Leave that window open. Then open the assistant page, put usernames in Targets, add comments, and click "Find fresh posts". The helper checks each username, builds cards for posts from the last 14 hours, and ticks "Posted in the last 14h" on those cards.
 
+Press Ctrl+C in the Command Prompt window when you are done.
+
+### Mac
+
+Needs Node.js 20 or newer. Install it from https://nodejs.org (pick the LTS version), or run `brew install node` in Terminal.
+
+1. Download the repo: open https://github.com/michelleqmt/instagram-draft-assistant, click the green "Code" button, then click "Download ZIP". Unzip the file.
+2. Open Terminal, type `cd ` (with a space), drag the `helper` folder into the Terminal window, and press Enter.
+3. Run these commands, one at a time:
+
+```bash
+npm install
+npx playwright install chromium
+npm run login
+```
+
+`npm run login` opens a Chromium window. Log in to Instagram there yourself, wait for your home feed, then press Enter in Terminal. The session is saved in `helper/.profile` and is never uploaded.
+
+4. Start the helper:
+
+```bash
+npm start
+```
+
+Leave that window open. Then open the assistant page, put usernames in Targets, add comments, and click "Find fresh posts". The helper checks each username, builds cards for posts from the last 14 hours, and ticks "Posted in the last 14h" on those cards.
+
+Press Ctrl+C in Terminal when you are done.
+
+### Good to know
+
 - Results are cached for 5 minutes.
 - The helper listens only on `http://127.0.0.1:8787` and only answers the live page and local pages.
 - Log in again with `npm run login` when Instagram ends your session.
 - If a username has no post in the last 14 hours, the helper says so in a short message.
+- "Helper not running" means the `npm start` window is closed. Start it again.
 
 ## Why no auto-liking or commenting
 
