@@ -371,7 +371,7 @@
           comment: String(x.comment || ""),
           fresh: !!x.fresh,
           done: !!x.done,
-          ageHours: typeof x.ageHours === "number" && Number.isFinite(x.ageHours) && x.ageHours >= 0 ? x.ageHours : undefined,
+          postedAt: typeof x.postedAt === "string" && !Number.isNaN(Date.parse(x.postedAt)) ? x.postedAt : undefined,
         })),
     };
   }
@@ -465,7 +465,7 @@
         const posts = Array.isArray(data.posts) ? data.posts : [];
         if (!posts.length) notes.push("@" + user + ": no posts in the last 14h");
         for (const p of posts) {
-          found.push({ label: "Post " + p.shortcode, url: p.url, type: "post", ageHours: p.ageHours });
+          found.push({ label: "Post " + p.shortcode, url: p.url, type: "post", postedAt: p.postedAt });
         }
       }
     } finally {
@@ -511,10 +511,15 @@
     return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   }
 
-  function ageNote(ageHours) {
-    if (typeof ageHours !== "number" || !Number.isFinite(ageHours) || ageHours < 0) return "";
+  function ageNote(postedAt) {
+    if (typeof postedAt !== "string") return "";
+    const posted = Date.parse(postedAt);
+    if (Number.isNaN(posted)) return "";
+    const ageHours = (Date.now() - posted) / 3600000;
     if (ageHours < 1) return "Posted under 1h ago";
-    return "Posted " + Math.floor(ageHours) + "h ago";
+    const hours = Math.floor(ageHours);
+    if (hours < 24) return "Posted " + hours + "h ago";
+    return "Posted " + Math.floor(hours / 24) + "d ago";
   }
 
   function render() {
@@ -532,7 +537,7 @@
       card.className = "card" + (item.done ? " done" : "");
       card.dataset.index = i;
       const url = escapeHtml(item.url);
-      const age = ageNote(item.ageHours);
+      const age = ageNote(item.postedAt);
       const embed = item.type === "post"
         ? `<div class="embed"><blockquote class="instagram-media" data-instgrm-permalink="${url}" data-instgrm-version="14"></blockquote></div>`
         : `<p class="story-note">Open the profile and tap the story ring to view the story.</p>`;
