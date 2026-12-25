@@ -146,6 +146,11 @@
   .fresh input {
     width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer;
   }
+  .story-note {
+    margin: 8px 0 10px; padding: 10px 14px; border-radius: var(--radius-sm);
+    background: var(--accent-soft); color: var(--text);
+    font-size: 13px; font-weight: 600;
+  }
 
   .empty {
     text-align: center; color: var(--muted); padding: 40px 20px;
@@ -459,7 +464,7 @@
       const url = escapeHtml(item.url);
       const embed = item.type === "post"
         ? `<div class="embed"><blockquote class="instagram-media" data-instgrm-permalink="${url}" data-instgrm-version="14"></blockquote></div>`
-        : "";
+        : `<p class="story-note">Open the profile and tap the story ring to view the story.</p>`;
       card.innerHTML = `
         <div class="head">
           <div class="title">${escapeHtml(item.label)}</div>
