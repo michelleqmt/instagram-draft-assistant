@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Instagram Draft Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fff8f3;
+    --surface: #ffffff;
+    --surface-2: #fff1e8;
+    --border: #f3e6dc;
+    --text: #3d3530;
+    --muted: #9c8f85;
+    --muted-2: #b8a99e;
+    --accent: #f472b6;
+    --accent-hover: #ec4899;
+    --accent-soft: #fce7f3;
+    --ok: #6bbf8a;
+    --warn: #f59e0b;
+    --radius-sm: 10px;
+    --radius: 16px;
+    --radius-lg: 24px;
+    --shadow: 0 6px 24px rgba(200, 150, 120, 0.14);
+    --shadow-sm: 0 2px 10px rgba(200, 150, 120, 0.10);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Nunito", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+
+  header { margin-bottom: 24px; }
+  .brand h1 {
+    margin: 0 0 4px; font-size: 28px; font-weight: 800;
+    letter-spacing: -0.01em; color: var(--text); text-wrap: balance;
+  }
+  .brand .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 10px; padding: 4px 12px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; font-weight: 700;
+  }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 22px;
+    box-shadow: var(--shadow-sm); margin-bottom: 20px;
+  }
+  .panel h2 {
+    margin: 0 0 14px; font-size: 18px; font-weight: 800; color: var(--text);
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  textarea, input[type=text], input[type=number] {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px 14px; font: inherit; font-size: 14px; resize: vertical;
+    transition: border-color 160ms var(--ease), background 160ms var(--ease);
+  }
+  textarea { min-height: 100px; line-height: 1.5; }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-row { display: flex; gap: 12px; }
+  .field-row > * { flex: 1; }
+
+  .settings { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .settings label {
+    display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .settings input[type=checkbox] {
+    width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 16px; border: none; border-radius: 999px;
+    background: var(--surface-2); color: var(--text); cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 700; text-decoration: none;
+    transition: background 160ms var(--ease), transform 120ms var(--ease), opacity 160ms var(--ease);
+    user-select: none;
+  }
+  .btn:hover { background: #ffe8dc; }
+  .btn:active { transform: scale(0.96); }
+  .btn:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(244,114,182,0.30); }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.ok { background: var(--ok); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); background: var(--surface-2); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+  .queue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .queue-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .progress { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 0 0 8px; }
+  .progress > div { height: 100%; background: var(--accent); transition: width 300ms var(--ease); border-radius: 999px; }
+  .progress-text { color: var(--muted); font-size: 13px; font-weight: 600; }
+
+  .cooldown-msg {
+    background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+    border-radius: var(--radius-sm); padding: 8px 12px; font-size: 13px; font-weight: 600;
+    margin-bottom: 12px; display: none;
+  }
+
+  .queue { display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px;
+    box-shadow: var(--shadow-sm);
+    animation: cardIn 320ms var(--ease) both;
+  }
+  .card.done { opacity: 0.55; }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .card .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .card .title { font-weight: 700; font-size: 16px; word-break: break-all; }
+  .card .badge {
+    font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .card .badge.done { background: #e7f3ec; color: var(--ok); }
+  .card .link {
+    display: block; color: var(--muted-2); font-size: 12px; text-decoration: none;
+    word-break: break-all; margin-bottom: 10px; transition: color 160ms var(--ease);
+  }
+  .card .link:hover { color: var(--muted); }
+  .embed { margin: 8px 0 12px; border-radius: var(--radius-sm); overflow: hidden; }
+  .embed blockquote { margin: 0; }
+  .comment-box {
+    background: var(--surface-2); border-radius: var(--radius-sm);
+    padding: 12px 14px; margin: 10px 0;
+    font-size: 15px; line-height: 1.5; word-break: break-word; color: var(--text);
+    font-weight: 500;
+  }
+  .card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+  .empty {
+    text-align: center; color: var(--muted); padding: 40px 20px;
+    border: 2px dashed var(--border); border-radius: var(--radius); font-size: 14px;
+    background: var(--surface);
+  }
+  .empty strong { display: block; color: var(--text); font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(12px);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow);
+    opacity: 0; transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+    pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
+    .btn, textarea, .progress > div, .toast { transition: none; }
+    .btn:active { transform: none; }
+  }
+  :focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Instagram draft assistant ✨</h1>
+      <p class="sub">A queue of posts to like, comment on, and repost to your story. You do each one yourself.</p>
+      <div class="status-pill" id="statusPill">0 pending</div>
+    </div>
+  </header>
+
+  <div class="panel">
+    <h2>Inputs</h2>
+    <div class="field">
+      <label for="targets">Targets, one per line (username or post URL)</label>
+      <textarea id="targets" placeholder="someuser&#10;anotheruser&#10;https://www.instagram.com/p/ABC123/"></textarea>
+    </div>
+    <div class="field">
+      <label for="comments">Comments, one per line</label>
+      <textarea id="comments" placeholder="Love this!&#10;So good 🔥&#10;Great post"></textarea>
+    </div>
+    <div class="settings">
+      <label><input type="checkbox" id="avoidRepeat" checked> Avoid repeating the last comment</label>
+      <label><input type="checkbox" id="shuffleTargets" checked> Shuffle target order</label>
+      <label><input type="checkbox" id="pacingEnabled" checked> Pacing guard (ban-risk protection)</label>
+    </div>
+    <div class="field-row" style="margin-top:12px;">
+      <div class="field">
+        <label for="cooldownSec">Cooldown between actions (seconds)</label>
+        <input type="number" id="cooldownSec" min="5" max="120" value="15" />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="buildBtn">Build queue</button>
+      <button class="btn ghost" id="clearBtn">Clear</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="queue-head">
+      <h2>Queue</h2>
+      <span class="progress-text" id="progressText">0 of 0 done</span>
+    </div>
+    <div class="progress"><div id="progressBar" style="width:0%"></div></div>
+    <div class="cooldown-msg" id="cooldownMsg"></div>
+    <div class="queue" id="queue"></div>
+    <div class="empty" id="emptyMsg">
+      <strong>Nothing queued yet</strong>
+      Add targets and comments above, then build the queue.
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const STORAGE_KEY = "ig-draft-assistant-v3";
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 1800);
+  }
+  function copy(text) {
+    navigator.clipboard.writeText(text).then(() => toast("Copied")).catch(() => toast("Copy failed"));
+  }
+
+  function parseLines(s) { return s.split(/\n/).map(x => x.trim()).filter(Boolean); }
+
+  function targetInfo(raw) {
+    const u = raw.trim();
+    const m = u.match(/instagram\.com\/(p|reel|tv)\/([^/?#]+)/i);
+    if (m) {
+      const url = u.startsWith("http") ? u : "https://" + u.replace(/^\/+/, "");
+      return { label: "Post " + m[2], url, type: "post" };
+    }
+    const name = u.replace(/^@/, "");
+    return { label: "@" + name, url: "https://www.instagram.com/" + name + "/", type: "profile" };
+  }
+
+  function pickComment(comments, last) {
+    if (!comments.length) return "";
+    if (comments.length === 1) return comments[0];
+    let c;
+    do { c = comments[Math.floor(Math.random() * comments.length)]; }
+    while (last && c === last && comments.length > 1);
+    return c;
+  }
+
+  // ---- settings + pacing guard ----
+  const settings = { avoidRepeat: true, shuffleTargets: true, pacingEnabled: true, cooldownSec: 15 };
+  let lastOpenAt = 0;
+  let cooldownUntil = 0;
+  let cooldownTimer = null;
+
+  function loadSettings() {
+    try {
+      const v = localStorage.getItem("ig-settings-v1");
+      if (v) Object.assign(settings, JSON.parse(v));
+    } catch(e) {}
+  }
+  function saveSettings() {
+    try { localStorage.setItem("ig-settings-v1", JSON.stringify(settings)); } catch(e) {}
+  }
+  function syncSettingsUI() {
+    $("avoidRepeat").checked = settings.avoidRepeat;
+    $("shuffleTargets").checked = settings.shuffleTargets;
+    $("pacingEnabled").checked = settings.pacingEnabled;
+    $("cooldownSec").value = settings.cooldownSec;
+  }
+  function readSettingsUI() {
+    settings.avoidRepeat = $("avoidRepeat").checked;
+    settings.shuffleTargets = $("shuffleTargets").checked;
+    settings.pacingEnabled = $("pacingEnabled").checked;
+    const n = parseInt($("cooldownSec").value, 10);
+    settings.cooldownSec = (isNaN(n) || n < 5) ? 5 : Math.min(n, 120);
+    saveSettings();
+  }
+
+  function isCooling() {
+    return settings.pacingEnabled && Date.now() < cooldownUntil;
+  }
+  function startCooldown(seconds) {
+    cooldownUntil = Date.now() + seconds * 1000;
+    if (cooldownTimer) clearInterval(cooldownTimer);
+    const tick = () => {
+      const rem = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      const msg = $("cooldownMsg");
+      if (rem <= 0) {
+        clearInterval(cooldownTimer); cooldownTimer = null;
+        cooldownUntil = 0;
+        msg.style.display = "none";
+        updateButtonStates();
+        return;
+      }
+      msg.style.display = "block";
+      msg.textContent = "Wait " + rem + "s before the next action (ban-risk protection)";
+      updateButtonStates();
+    };
+    tick();
+    cooldownTimer = setInterval(tick, 500);
+  }
+  function guardOpen() {
+    if (!settings.pacingEnabled) return true;
+    if (lastOpenAt === 0) return true;
+    const elapsed = (Date.now() - lastOpenAt) / 1000;
+    if (elapsed < settings.cooldownSec) {
+      const rem = Math.ceil(settings.cooldownSec - elapsed);
+      toast("Too fast — wait " + rem + "s to reduce ban risk");
+      startCooldown(rem);
+      return false;
+    }
+    return true;
+  }
+  function updateButtonStates() {
+    const cooling = isCooling();
+    document.querySelectorAll(".card-actions .btn").forEach(b => {
+      if (b.dataset.act !== "open") return;
+      b.disabled = cooling;
+    });
+  }
+
+  let state = { queue: [] };
+
+  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){} }
+  function load() {
+    try {
+      const v = localStorage.getItem(STORAGE_KEY);
+      if (v) state = JSON.parse(v);
+      else {
+        const old = localStorage.getItem("ig-draft-assistant-v2") || localStorage.getItem("ig-draft-assistant-v1");
+        if (old) state = JSON.parse(old);
+      }
+    } catch(e) {}
+  }
+
+  function buildQueue() {
+    readSettingsUI();
+    const targets = parseLines($("targets").value);
+    const comments = parseLines($("comments").value);
+    if (!targets.length) { toast("Add at least one target"); return; }
+    if (!comments.length) { toast("Add at least one comment"); return; }
+    let infos = targets.map(targetInfo);
+    if (settings.shuffleTargets) {
+      for (let i = infos.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [infos[i], infos[j]] = [infos[j], infos[i]];
+      }
+    }
+    const avoid = settings.avoidRepeat;
+    let last = "";
+    state.queue = infos.map(info => {
+      const c = pickComment(comments, avoid ? last : "");
+      last = c;
+      return { ...info, comment: c, done: false };
+    });
+    lastOpenAt = 0;
+    cooldownUntil = 0;
+    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+    $("cooldownMsg").style.display = "none";
+    save();
+    render();
+    toast("Queue built: " + state.queue.length + " items");
+  }
+
+  function reroll(i) {
+    const comments = parseLines($("comments").value);
+    if (!comments.length) { toast("No comments list"); return; }
+    const last = i > 0 ? state.queue[i-1].comment : "";
+    state.queue[i].comment = pickComment(comments, last);
+    save(); render();
+  }
+
+  function toggleDone(i) {
+    state.queue[i].done = !state.queue[i].done;
+    save(); render();
+    updateButtonStates();
+  }
+
+  function removeItem(i) {
+    state.queue.splice(i, 1);
+    save(); render();
+    updateButtonStates();
+  }
+
+  function clearQueue() {
+    if (!confirm("Clear the whole queue?")) return;
+    state.queue = [];
+    lastOpenAt = 0;
+    cooldownUntil = 0;
+    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+    $("cooldownMsg").style.display = "none";
+    save(); render();
+  }
+
+  function render() {
+    const q = $("queue");
+    q.innerHTML = "";
+    const total = state.queue.length;
+    const done = state.queue.filter(x => x.done).length;
+    $("progressText").textContent = done + " of " + total + " done";
+    $("progressBar").style.width = (total ? (done / total * 100) : 0) + "%";
+    $("emptyMsg").style.display = total ? "none" : "block";
+    $("statusPill").textContent = (total - done) + " pending";
+
+    state.queue.forEach((item, i) => {
+      const card = document.createElement("div");
+      card.className = "card" + (item.done ? " done" : "");
+      card.style.animationDelay = Math.min(i, 8) * 40 + "ms";
+      let embedHtml = "";
+      if (item.type === "post") {
+        embedHtml = `<div class="embed"><blockquote class="instagram-media" data-instgrm-permalink="${item.url}" data-instgrm-version="14"></blockquote></div>`;
+      }
+      card.innerHTML = `
+        <div class="head">
+          <div class="title">${escapeHtml(item.label)}</div>
+          <span class="badge ${item.done ? "done" : ""}">${item.done ? "Done" : "Pending"}</span>
+        </div>
+        <a class="link" href="${item.url}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+        ${embedHtml}
+        <div class="comment-box">${escapeHtml(item.comment)}</div>
+        <div class="card-actions">
+          <button class="btn" data-act="copy">Copy</button>
+          <button class="btn primary" data-act="open">Open on Instagram</button>
+          <button class="btn ghost" data-act="reroll">New comment</button>
+          <button class="btn ${item.done ? "ghost" : "ok"}" data-act="done">${item.done ? "Undo" : "Mark done"}</button>
+          <button class="btn ghost" data-act="remove">Remove</button>
+        </div>
+      `;
+      card.querySelectorAll("[data-act]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const act = btn.dataset.act;
+          if (act === "copy") copy(item.comment);
+          else if (act === "open") {
+            if (!guardOpen()) return;
+            lastOpenAt = Date.now();
+            window.open(item.url, "_blank", "noopener");
+            startCooldown(settings.cooldownSec);
+            updateButtonStates();
+          }
+          else if (act === "reroll") reroll(i);
+          else if (act === "done") toggleDone(i);
+          else if (act === "remove") removeItem(i);
+        });
+      });
+      q.appendChild(card);
+    });
+    updateButtonStates();
+    if (window.instgrm) { try { window.instgrm.Embeds.process(); } catch(e){} }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+  }
+
+  $("buildBtn").addEventListener("click", buildQueue);
+  $("clearBtn").addEventListener("click", clearQueue);
+  ["avoidRepeat","shuffleTargets","pacingEnabled"].forEach(id => {
+    $(id).addEventListener("change", readSettingsUI);
+  });
+  $("cooldownSec").addEventListener("change", readSettingsUI);
+
+  load();
+  loadSettings();
+  syncSettingsUI();
+  render();
+  const s = document.createElement("script");
+  s.async = true; s.src = "https://www.instagram.com/embed.js";
+  document.body.appendChild(s);
+</script>
+</body>
+</html>
