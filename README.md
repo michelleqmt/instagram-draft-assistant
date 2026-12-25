@@ -12,6 +12,8 @@ Quick guide (PDF): [guide.pdf](guide.pdf)
 
 Open `index.html` in any browser, or use the live page. No build step.
 
+"Find fresh posts" works only on the live page. The helper refuses `index.html` opened from disk.
+
 1. Paste target usernames or post URLs (one per line).
 2. Paste your comment list (one per line).
 3. Click "Build queue".
@@ -22,6 +24,8 @@ Username cards show a note to open the profile and tap the story ring, and have 
 ## Find fresh posts (optional helper)
 
 Instagram does not let a web page read post dates. The optional helper runs on your own computer. It uses a browser where you are logged in, opens each username from your target list, reads the newest posts and their dates, and keeps the posts from the last 14 hours.
+
+Use the live page for this feature: https://michelleqmt.github.io/instagram-draft-assistant/. The helper refuses `index.html` opened from disk. If you open the local file, the page says "Helper not running" even when the helper is running.
 
 The helper only reads public profiles. It does not like, comment, or follow. Automated browsing still goes against Instagram's rules, so check only the profiles you need, keep it slow, and stop if Instagram asks for a security check.
 
@@ -82,7 +86,8 @@ Press Ctrl+C in Terminal when you are done.
 ### Good to know
 
 - Results are cached for 5 minutes.
-- The helper listens only on `http://127.0.0.1:8787` and only answers the live page and local pages.
+- The helper listens only on `http://127.0.0.1:8787` and answers only the live page and pages opened from `http://localhost` or `http://127.0.0.1`.
+- "Find fresh posts" needs the live page. The helper refuses `index.html` opened from disk.
 - Log in again with `npm run login` when Instagram ends your session.
 - If a username has no post in the last 14 hours, the helper says so in a short message.
 - "Helper not running" means the `npm start` window is closed. Start it again.
