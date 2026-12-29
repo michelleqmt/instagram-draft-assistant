@@ -20,6 +20,8 @@
     --accent-hover: #ec4899;
     --accent-soft: #fce7f3;
     --ok: #6bbf8a;
+    --accent-ink: #b32463;
+    --ok-ink: #2f7a52;
     --radius-sm: 10px;
     --radius: 16px;
     --radius-lg: 24px;
@@ -101,7 +103,7 @@
   .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(244,114,182,0.30); }
   .btn.primary:hover { background: var(--accent-hover); }
   .btn.ok { background: var(--ok); color: #fff; }
-  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.ghost { background: transparent; color: #7a6c62; }
   .btn.ghost:hover { color: var(--text); background: var(--surface-2); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
@@ -140,11 +142,28 @@
   .embed { margin: 8px 0 12px; border-radius: var(--radius-sm); overflow: hidden; }
   .embed blockquote { margin: 0; }
   .comment-box {
-    background: var(--surface-2); border-radius: var(--radius-sm);
-    padding: 12px 14px; margin: 10px 0;
-    font-size: 15px; line-height: 1.5; word-break: break-word; color: var(--text);
-    font-weight: 500;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    width: 100%; margin: 10px 0; padding: 12px 14px;
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid transparent; border-radius: var(--radius-sm);
+    font: inherit; font-size: 15px; font-weight: 500; line-height: 1.5; text-align: left;
+    cursor: pointer; appearance: none;
+    transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 120ms var(--ease);
   }
+  .comment-box:hover { border-color: var(--accent); }
+  .comment-box:active { transform: scale(0.99); }
+  .comment-text { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+  .copy-hint {
+    flex: none; margin-top: 1px; padding: 2px 9px; border-radius: 999px;
+    background: var(--surface); color: var(--accent-ink);
+    font-size: 12px; font-weight: 800; line-height: 1.5; white-space: nowrap;
+    transition: background 160ms var(--ease), color 160ms var(--ease);
+  }
+  .comment-box:hover .copy-hint { background: var(--accent-ink); color: #fff; }
+  .comment-box.copied { border-color: var(--ok); }
+  .comment-box.copied .copy-hint { background: #e7f3ec; color: var(--ok-ink); }
+  .comment-box.copy-failed { border-color: #e0a26b; }
+  .comment-box.copy-failed .copy-hint { background: #fff7ed; color: #9a3412; }
   .fresh {
     display: flex; align-items: center; gap: 8px; margin: 8px 0 0;
     color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
@@ -178,11 +197,11 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  :focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; border-radius: 4px; }
+  :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn, textarea, input, .progress > div, .toast, .card .link { transition: none; }
-    .btn:active { transform: none; }
+    .btn, textarea, input, .progress > div, .toast, .card .link, .comment-box, .copy-hint { transition: none; }
+    .btn:active, .comment-box:active { transform: none; }
   }
 </style>
 </head>
@@ -239,7 +258,7 @@
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -253,10 +272,52 @@
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
   }
-  function copy(text) {
-    navigator.clipboard.writeText(text).then(() => toast("Copied")).catch(() => toast("Copy failed"));
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    let box;
+    try {
+      box = document.createElement("textarea");
+      box.value = text;
+      box.setAttribute("readonly", "");
+      box.style.position = "fixed";
+      box.style.top = "-1000px";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      return document.execCommand("copy");
+    } catch (e) {
+      return false;
+    } finally {
+      if (box) box.remove();
+    }
+  }
+
+  const copyTimers = new WeakMap();
+  function setCopyState(card, state) {
+    const box = card.querySelector(".comment-box");
+    if (!box) return;
+    clearTimeout(copyTimers.get(card));
+    box.classList.toggle("copied", state === "ok");
+    box.classList.toggle("copy-failed", state === "fail");
+    box.querySelector(".copy-hint").textContent =
+      state === "ok" ? "Copied ✓" : state === "fail" ? "Copy failed" : "Copy";
+    if (state === "ok") {
+      copyTimers.set(card, setTimeout(() => setCopyState(card, "idle"), 2500));
+    }
+  }
+
+  async function copyForCard(card, text, message) {
+    const ok = await copyText(text);
+    setCopyState(card, ok ? "ok" : "fail");
+    toast(ok ? message : "Copy failed. Try again.");
   }
 
   function parseLines(s) { return s.split(/\n/).map(x => x.trim()).filter(Boolean); }
@@ -265,8 +326,8 @@
     const u = raw.trim();
     const m = u.match(/instagram\.com\/(p|reel|tv)\/([^/?#]+)/i);
     if (m) {
-      const url = u.startsWith("http") ? u : "https://" + u.replace(/^\/+/, "");
-      return { label: "Post " + m[2], url, type: "post" };
+      const kind = m[1].toLowerCase();
+      return { label: "Post " + m[2], url: "https://www.instagram.com/" + kind + "/" + m[2] + "/", type: "post" };
     }
     const name = u.replace(/^@/, "");
     return { label: "@" + name, url: "https://www.instagram.com/" + name + "/", type: "profile" };
@@ -547,6 +608,7 @@
       card.dataset.index = i;
       const url = escapeHtml(item.url);
       const age = ageNote(item.postedAt);
+      const openLabel = item.type === "post" ? "Copy & open post" : "Copy & open profile";
       const embed = item.type === "post"
         ? `<div class="embed"><blockquote class="instagram-media" data-instgrm-permalink="${url}" data-instgrm-version="14"></blockquote></div>`
         : `<p class="story-note">Open the profile and tap the story ring to view the story.</p>`;
@@ -557,25 +619,28 @@
         </div>
         <a class="link" href="${url}" target="_blank" rel="noopener">${url}</a>
         ${embed}
-        <div class="comment-box">${escapeHtml(item.comment)}</div>
+        <button type="button" class="comment-box" data-act="copy-comment" aria-label="Copy comment: ${escapeHtml(item.comment)}">
+          <span class="comment-text">${escapeHtml(item.comment)}</span>
+          <span class="copy-hint" aria-hidden="true">Copy</span>
+        </button>
         ${age ? `<p class="age-note">${age}</p>` : ""}
         <label class="fresh"><input type="checkbox" ${item.fresh ? "checked" : ""}> Posted in the last 14h</label>
         <div class="actions">
-          <button class="btn" data-act="copy">Copy</button>
-          <button class="btn primary" data-act="open">Open on Instagram</button>
-          <button class="btn ghost" data-act="reroll">New comment</button>
+          <button class="btn primary" data-act="open">${openLabel}</button>
           <button class="btn ${item.done ? "ghost" : "ok"}" data-act="done">${item.done ? "Undo" : "Mark done"}</button>
+          <button class="btn ghost" data-act="reroll">New comment</button>
           <button class="btn ghost" data-act="remove">Remove</button>
         </div>
       `;
       card.querySelectorAll("[data-act]").forEach(btn => {
         btn.addEventListener("click", () => {
           const act = btn.dataset.act;
-          if (act === "copy") copy(item.comment);
+          if (act === "copy-comment") copyForCard(card, item.comment, "Comment copied");
           else if (act === "open") {
             if (!guardOpen()) return;
             if (settings.pacingEnabled) startCooldown();
             window.open(item.url, "_blank", "noopener");
+            copyForCard(card, item.comment, "Comment copied. Paste it on Instagram.");
           }
           else if (act === "reroll") reroll(i);
           else if (act === "done") toggleDone(i);
