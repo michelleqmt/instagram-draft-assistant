@@ -2,7 +2,7 @@
 
 A small, single-file browser tool to help you engage with Instagram posts by hand.
 
-It builds a queue of target posts (usernames or post URLs), picks a random comment from your list for each one, and lets you like, comment, and repost to your story yourself — no auto-liking, commenting, or reposting. It includes a pacing guard that warns you when you act too fast between posts, and a per-card "Posted in the last 14h" tick box that must be checked before "Open on Instagram" and "Mark done" turn on.
+It builds a queue of target posts (usernames or post URLs), picks a random comment from your list for each one, and lets you like, comment, and repost to your story yourself — no auto-liking, commenting, or reposting. Each card copies its comment and opens the post in one click. It includes a pacing guard that warns you when you act too fast between posts, and a per-card "Posted in the last 14h" tick box that must be checked before "Copy & open post" and "Mark done" turn on.
 
 Live page: https://michelleqmt.github.io/instagram-draft-assistant/
 
@@ -17,7 +17,7 @@ Open `index.html` in any browser, or use the live page. No build step.
 1. Paste target usernames or post URLs (one per line).
 2. Paste your comment list (one per line).
 3. Click "Build queue".
-4. For each card: copy the suggested comment, open the post on Instagram, do your action, then mark it done.
+4. For each card: tick "Posted in the last 14h" if the post is new, click "Copy & open post" (or "Copy & open profile" for a username card), paste the comment on Instagram, do your action, then mark it done. Click the comment itself to copy it without opening the post.
 
 Username cards show a note to open the profile and tap the story ring, and have no post preview. Settings (avoid repeating comments, shuffle order, pacing guard cooldown) are saved in your browser.
 
@@ -41,11 +41,10 @@ Needs Node.js 20 or newer. Install it from https://nodejs.org (pick the LTS vers
 
 ```bat
 npm install
-npx playwright install chromium
 npm run login
 ```
 
-`npm run login` opens a Chromium window. Log in to Instagram there yourself, wait for your home feed, then press Enter in the Command Prompt window. The session is saved in `helper\.profile` and is never uploaded.
+`npm run login` opens Google Chrome (or Microsoft Edge) with its own helper profile. Log in to Instagram there yourself, finish any security check, wait for your home feed, then press Enter in the Command Prompt window. The session is saved in `helper\.profile` and is never uploaded.
 
 4. Start the helper:
 
@@ -67,11 +66,10 @@ Needs Node.js 20 or newer. Install it from https://nodejs.org (pick the LTS vers
 
 ```bash
 npm install
-npx playwright install chromium
 npm run login
 ```
 
-`npm run login` opens a Chromium window. Log in to Instagram there yourself, wait for your home feed, then press Enter in Terminal. The session is saved in `helper/.profile` and is never uploaded.
+`npm run login` opens Google Chrome (or Microsoft Edge) with its own helper profile. Log in to Instagram there yourself, finish any security check, wait for your home feed, then press Enter in Terminal. The session is saved in `helper/.profile` and is never uploaded.
 
 4. Start the helper:
 
@@ -85,6 +83,9 @@ Press Ctrl+C in Terminal when you are done.
 
 ### Good to know
 
+- The helper needs Google Chrome or Microsoft Edge. If you have neither, install Google Chrome first. It never uses Playwright's test browser, because Instagram's security check does not take clicks there.
+- If Chrome is installed in a different folder, set `BROWSER_PATH` to the full path of the Chrome app or `chrome.exe` before you run `npm run login`.
+- Stop the helper (Ctrl+C) before you run `npm run login`. Both use the same profile, and only one browser window can use it at a time.
 - Results are cached for 5 minutes.
 - The helper listens only on `http://127.0.0.1:8787` and answers only the live page and pages opened from `http://localhost` or `http://127.0.0.1`.
 - "Find fresh posts" needs the live page. The helper refuses `index.html` opened from disk.

@@ -1,9 +1,8 @@
 import http from "node:http";
-import { chromium } from "playwright";
-import { PROFILE_DIR, launchOptions } from "./browser.mjs";
+import { openBrowser } from "./browser.mjs";
 import { recentPosts, HelperError } from "./scrape.mjs";
 
-const PORT = Number(process.env.PORT) || 8787;
+const PORT = 8787;
 const HOST = "127.0.0.1";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const SITE_ORIGIN = "https://michelleqmt.github.io";
@@ -41,26 +40,34 @@ function sendJson(req, res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-let context;
-try {
-  context = await chromium.launchPersistentContext(PROFILE_DIR, {
-    ...launchOptions,
-    headless: process.env.HEADLESS === "1",
-  });
-} catch (e) {
-  console.error("Could not start the browser. Run: npx playwright install chromium");
-  console.error(e.message);
-  process.exit(1);
+let closing = false;
+let session;
+let server;
+
+async function shutdown(code = 0) {
+  if (closing) return;
+  closing = true;
+  if (server?.listening) server.close();
+  if (session) await session.close().catch(() => {});
+  process.exit(code);
 }
 
-context.on("close", () => {
-  console.log("Browser window closed. Run npm start to start the helper again.");
-  process.exit(0);
-});
+try {
+  session = await openBrowser({
+    headless: process.env.HEADLESS === "1",
+    onClose: () => {
+      console.log("Browser window closed. Run npm start to start the helper again.");
+      shutdown(0);
+    },
+  });
+} catch (e) {
+  console.error(e.message || "Could not start the browser.");
+  if (e.cause?.message) console.error(e.cause.message);
+  process.exit(1);
+}
+const context = session.context;
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://127.0.0.1");
-
+server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, corsHeaders(req));
     res.end();
@@ -73,6 +80,13 @@ const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && !originAllowed(origin)) {
     sendJson(req, res, 403, { error: "This page is not allowed to use the helper." });
+    return;
+  }
+  let url;
+  try {
+    url = new URL(req.url, "http://127.0.0.1");
+  } catch {
+    sendJson(req, res, 400, { error: "Bad request" });
     return;
   }
 
@@ -127,9 +141,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on("error", (e) => {
-  if (e.code === "EADDRINUSE") console.error("Port " + PORT + " is already in use. Close the other helper or set PORT.");
+  if (e.code === "EADDRINUSE") console.error("Port " + PORT + " is already in use. Close the other helper and try again.");
   else console.error(e.message);
-  process.exit(1);
+  shutdown(1);
 });
 
 server.listen(PORT, HOST, () => {
@@ -138,10 +152,5 @@ server.listen(PORT, HOST, () => {
   console.log("Leave this window open while you use the assistant page.");
 });
 
-async function shutdown() {
-  server.close();
-  await context.close().catch(() => {});
-  process.exit(0);
-}
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+process.on("SIGINT", () => shutdown(0));
+process.on("SIGTERM", () => shutdown(0));
