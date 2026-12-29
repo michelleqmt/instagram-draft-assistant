@@ -85,6 +85,7 @@ Press Ctrl+C in Terminal when you are done.
 
 - The helper needs Google Chrome or Microsoft Edge. If you have neither, install Google Chrome first. It never uses Playwright's test browser, because Instagram's security check does not take clicks there.
 - If Chrome is installed in a different folder, set `BROWSER_PATH` to the full path of the Chrome app or `chrome.exe` before you run `npm run login`.
+- If you used an older version of the helper, delete the `helper/.profile` folder before `npm run login`. The old helper may have saved a test-browser profile that Google Chrome will not open.
 - Stop the helper (Ctrl+C) before you run `npm run login`. Both use the same profile, and only one browser window can use it at a time.
 - Results are cached for 5 minutes.
 - The helper listens only on `http://127.0.0.1:8787` and answers only the live page and pages opened from `http://localhost` or `http://127.0.0.1`.
